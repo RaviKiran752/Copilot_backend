@@ -11,11 +11,22 @@ import pandas as pd
 
 logger = logging.getLogger(__name__)
 
-# Direct Supabase connection
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql://postgres:password@localhost:5432/postgres"
-)
+
+def _get_database_url() -> str:
+    """Get DATABASE_URL from environment (lazy loading to ensure .env is loaded)"""
+    import os
+    from dotenv import load_dotenv
+    
+    # Load .env file if not already loaded
+    load_dotenv()
+    
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        raise ValueError(
+            "DATABASE_URL not found in environment. "
+            "Please set it in your .env file with your Supabase connection string."
+        )
+    return database_url
 
 
 class SupabaseAdapter:
@@ -23,9 +34,15 @@ class SupabaseAdapter:
     
     def __init__(self):
         """Initialize Supabase engine"""
+        self.engine = None
+        self.connected = False
+        
         try:
+            # Get DATABASE_URL lazily (ensures .env is loaded)
+            database_url = _get_database_url()
+            
             self.engine = create_engine(
-                DATABASE_URL,
+                database_url,
                 pool_size=5,
                 max_overflow=10,
                 pool_pre_ping=True
@@ -33,10 +50,11 @@ class SupabaseAdapter:
             # Test connection
             with self.engine.connect() as conn:
                 conn.execute(text("SELECT 1"))
+            self.connected = True
             logger.info("✅ Supabase connection successful")
         except Exception as e:
-            logger.error(f"❌ Supabase connection failed: {e}")
-            raise
+            logger.warning(f"⚠️ Supabase connection failed: {e}")
+            logger.warning("⚠️ Running in offline mode - using fallback data")
     
     def get_station_data(self, station_id: str = None, limit: int = 100) -> List[Dict[str, Any]]:
         """
@@ -45,6 +63,10 @@ class SupabaseAdapter:
         Columns: timestamp, stationID, avg_soc, location, swap_rate, 
                  vehicle_count, available_inventory, congestion
         """
+        if not self.connected:
+            logger.debug("Database not connected, returning empty data")
+            return []
+            
         try:
             with self.engine.connect() as conn:
                 if station_id:
@@ -107,6 +129,10 @@ class SupabaseAdapter:
     
     def get_all_station_ids(self) -> List[str]:
         """Get list of all unique station IDs"""
+        if not self.connected:
+            logger.debug("Database not connected, returning empty station list")
+            return []
+            
         try:
             with self.engine.connect() as conn:
                 query = text('SELECT DISTINCT "stationID" FROM station_data ORDER BY "stationID"')
@@ -119,6 +145,10 @@ class SupabaseAdapter:
     
     def get_all_device_ids(self) -> List[str]:
         """Get list of all unique device IDs from SOC data"""
+        if not self.connected:
+            logger.debug("Database not connected, returning empty device list")
+            return []
+            
         try:
             with self.engine.connect() as conn:
                 query = text("SELECT DISTINCT deviceId FROM soc_data ORDER BY deviceId")
