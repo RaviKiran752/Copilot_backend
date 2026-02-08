@@ -1,433 +1,264 @@
-# Operations Copilot - Complete Backend System
+# Operations Copilot Backend
 
-## 🚀 Quick Start (5 minutes)
+> **AI-powered battery swap station operations management system**
 
-```powershell
-# 1. Install dependencies
+[![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+## 🎯 Overview
+
+Operations Copilot is an intelligent backend system that predicts operational risks at battery swap stations, provides real-time recommendations, and explains decisions using AI. The system combines LSTM-based ML models for predictions with AWS Bedrock Claude for natural language explanations.
+
+**Key Features:**
+- 🔮 **Real-time Predictions** - LSTM models predict congestion and battery uptime
+- 🚨 **Intelligent Alerts** - Rule-based alert system with cooldown and escalation
+- 🤖 **AI Chatbot** - WebSocket-powered conversational interface with Claude
+- 📊 **REST API** - Comprehensive API for frontend integration
+- ⏰ **Scheduled Jobs** - Automatic predictions every 10 minutes
+- 📡 **Multi-client Support** - Broadcast alerts to all connected clients
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+- Python 3.11+
+- PostgreSQL (Supabase)
+- AWS Account (for Bedrock Claude)
+
+### Installation
+
+```bash
+# 1. Clone the repository
+git clone <repository-url>
+cd backend
+
+# 2. Create virtual environment
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+
+# 3. Install dependencies
 pip install -r requirements.txt
 
-# 2. Start backend
-python run_backend.py
+# 4. Configure environment
+cp .env.example .env
+# Edit .env with your credentials
 
-# 3. Choose your interface:
-# - Web UI:     Open chatbot_ui.html in browser
-# - Python CLI: python chatbot_client.py
-# - REST API:   Use COMPLETE_API_COMMANDS.ps1
+# 5. Run the server
+python src/main.py
 ```
 
-## 📋 System Overview
+The server will start at `http://localhost:8000`
 
-**Operations Copilot** is an AI-powered backend for managing battery swap station operations with:
+### Quick Test
 
-- **Real-time Predictions**: LSTM models for congestion and battery uptime
-- **Intelligent Alerts**: Claude-powered recommendations for critical situations
-- **WebSocket Chatbot**: Natural language AI assistant with context awareness
-- **REST API**: Full endpoint coverage for frontend integration
-- **Scheduled Jobs**: Automatic predictions every 10 minutes
-- **Multi-client Support**: Broadcast alerts to multiple connected clients
+```bash
+# Check server health
+curl http://localhost:8000/health
 
-## 📁 File Structure
-
-### Core Components
-```
-backend_server.py              # Main FastAPI application with WebSocket + REST
-run_backend.py                 # Startup script
-requirements.txt               # Python dependencies
+# Open WebSocket chatbot
+open http://localhost:8000/chatbot_ui.html
 ```
 
-### User Interfaces
+## 📁 Project Structure
+
 ```
-chatbot_ui.html                # Beautiful web interface for chatbot
-chatbot_client.py              # Python CLI client for chatbot
-COMPLETE_API_COMMANDS.ps1      # PowerShell REST API test commands
-```
-
-### Documentation
-```
-WEBSOCKET_CHATBOT.md           # WebSocket chatbot guide
-WEBSOCKET_IMPLEMENTATION.md    # Technical implementation details
-BACKEND_API.md                 # REST API documentation
-README.md                      # This file
-```
-
-## 🔧 What Was Removed
-
-Cleaned up redundant files:
-- ❌ `test_api.ps1` - Replaced by `COMPLETE_API_COMMANDS.ps1`
-- ❌ `POWERSHELL_COMMANDS.ps1` - Replaced by `COMPLETE_API_COMMANDS.ps1`
-- ❌ `API_QUICK_REFERENCE.md` - Covered in `COMPLETE_API_COMMANDS.ps1`
-- ❌ `test_supabase_claude.py` - Debug file, no longer needed
-
-## ✨ What's New
-
-### WebSocket Chatbot
-Real-time, context-aware AI assistant that:
-- Answers questions about congestion, uptime, alerts
-- Automatically includes relevant data in responses
-- Processes voice/text commands
-- Broadcasts real-time alerts to all clients
-- Supports 3 connection methods (Web, Python, Custom)
-
-### Key Features
-
-**1. Real-time Chat**
-```
-You: What's the congestion at Downtown_Hub_A?
-AI: Station Downtown_Hub_A shows HIGH congestion (72%)
-    - 45 vehicles queued
-    - 1 inventory available
-    - Recommend redirecting drivers
-```
-
-**2. Quick Commands**
-```
-/predictions    → Get all 596 station forecasts
-/uptime        → Get 10,668 device battery status
-/alerts        → View last 10 critical alerts
-/trigger       → Force predictions to run now
+backend/
+├── src/                        # Main application code
+│   ├── api/                    # API layer (FastAPI routes)
+│   │   ├── routes/             # Route handlers
+│   │   └── middleware/         # Middleware components
+│   ├── core/                   # Business logic
+│   │   ├── agents/             # ML prediction agents
+│   │   ├── alerts/             # Alert system
+│   │   ├── reasoning/          # AI reasoning (Claude)
+│   │   └── scheduler/          # Background jobs
+│   ├── db/                     # Database layer
+│   │   └── repositories/       # Repository pattern
+│   ├── models/                 # Trained ML models
+│   ├── schemas/                # Pydantic schemas
+│   ├── utils/                  # Utility functions
+│   ├── config.py               # Configuration management
+│   └── main.py                 # Application entry point
+│
+├── docs/                       # Documentation
+│   ├── api/                    # API documentation
+│   ├── deployment/             # Deployment guides
+│   └── guides/                 # Development guides
+│
+├── tests/                      # Test suite
+│   ├── unit/                   # Unit tests
+│   ├── integration/            # Integration tests
+│   └── fixtures/               # Test fixtures
+│
+├── clients/                    # Client examples
+│   ├── web/                    # Web UI
+│   ├── cli/                    # CLI client
+│   └── examples/               # API examples
+│
+├── scripts/                    # Utility scripts
+├── docker/                     # Docker configuration
+├── .env.example                # Environment template
+├── requirements.txt            # Python dependencies
+└── README.md                   # This file
 ```
 
-**3. Context-Aware Responses**
-Automatically detects keywords and includes:
-- "congestion" → station predictions
-- "battery/uptime" → device status
-- "critical/alert" → recent alerts
-- "status" → all context data
+## 🏗️ Architecture
 
-**4. Real-time Alerts**
-All connected clients receive alerts when:
-- CRITICAL congestion predicted
-- Battery uptime drops below threshold
-- System issues detected
-
-## 🌐 Three Ways to Use
-
-### 1. Web UI (Recommended for Users)
 ```
-✅ Beautiful responsive interface
-✅ Click-to-run commands
-✅ Visual status indicators
-✅ Mobile compatible
-
-1. Open: http://localhost:8000/chatbot_ui.html
-2. Type questions
-3. Click command buttons
+┌─────────────────────────────────────────────────────────────┐
+│                    FastAPI Application                       │
+│  REST API + WebSocket + Scheduled Jobs                       │
+└─────────────────────────────────────────────────────────────┘
+                            ↕
+┌─────────────────────────────────────────────────────────────┐
+│                    Business Logic Layer                      │
+│  • ML Agents (Congestion, Uptime, Inventory)                │
+│  • Alert System (Rules + Manager)                           │
+│  • AI Reasoning (Claude via Bedrock)                        │
+└─────────────────────────────────────────────────────────────┘
+                            ↕
+┌─────────────────────────────────────────────────────────────┐
+│                    Data Layer                                │
+│  • Repository Pattern                                        │
+│  • Supabase/PostgreSQL                                      │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-### 2. Python CLI (Recommended for Testing)
-```
-✅ Fast command-line interface
-✅ Good for automation
-✅ Simple installation
-✅ Colored output
+## 🔧 Configuration
 
-1. Run: python chatbot_client.py
-2. Type questions or commands
-3. Use /exit to quit
-```
+All configuration is managed through environment variables. Copy `.env.example` to `.env` and configure:
 
-### 3. REST API + PowerShell (Recommended for Integration)
-```
-✅ Full API coverage
-✅ HTTP endpoints
-✅ Easy for frontend integration
-✅ Complete test commands provided
-
-See: COMPLETE_API_COMMANDS.ps1 (14 endpoints, 30+ examples)
-```
-
-## 🎯 Key Endpoints
-
-### WebSocket
-```
-ws://localhost:8000/ws/chat
-- Real-time bidirectional communication
-- JSON message format
-- Auto-reconnect on disconnect
-```
-
-### REST API
-```
-GET  /health                              # Server health
-POST /api/v1/station-data                 # Ingest station data
-POST /api/v1/soc-data                     # Ingest battery data
-POST /api/v1/predictions/trigger          # Force predictions
-GET  /api/v1/predictions                  # Get predictions
-GET  /api/v1/uptime                       # Get uptime status
-GET  /api/v1/alerts                       # Get alerts
-GET  /api/v1/explanation/congestion       # Claude explanation
-GET  /api/v1/recommendation/reroute       # Claude recommendation
-```
-
-## 📊 Data Sources
-
-**Station Data** (596 locations)
-- Station ID, timestamp, avg SOC
-- Vehicle count, swap rate, inventory
-- Congestion level, location
-
-**Battery Data** (10,668 devices)
-- Device ID, timestamp, coordinates
-- State of charge (0-100%)
-- Charge/discharge timing
-
-**Predictions** (Every 10 minutes)
-- Congestion forecasts (LSTM)
-- Uptime predictions (LSTM)
-- Risk levels (LOW, MEDIUM, HIGH, CRITICAL)
-
-**Alerts** (Real-time)
-- Automatic generation from predictions
-- Broadcast to all connected clients
-- AI-powered recommendations
-
-## 🤖 AI Integration (Claude)
-
-**Model**: Anthropic Claude 3 Sonnet
-**Provider**: AWS Bedrock
-**Features**:
-- 300-500 token responses
-- Temperature: 0.2 (deterministic)
-- Context-aware analysis
-- Natural language explanations
-- Action recommendations
-
-## ⚙️ Background Jobs
-
-**Every 10 minutes** (Automatic):
-```
-1. Run congestion predictions (596 stations)
-2. Run uptime predictions (10,668 devices)
-3. Generate alerts (CRITICAL/HIGH)
-4. Broadcast to connected clients
-5. Store in database
-```
-
-## 📈 Performance
-
-| Operation | Latency |
-|-----------|---------|
-| WebSocket Connect | <100ms |
-| Chat Message | 200-500ms |
-| Command Query | 500ms-2s |
-| Alert Broadcast | <50ms |
-| Auto-reconnect | <200ms |
-
-## 🔐 Configuration
-
-Edit `.env` for:
-```
-AWS_REGION=us-west-2
-BEDROCK_MODEL_ID=anthropic.claude-3-sonnet-20240229-v1:0
+```bash
+# Database
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_KEY=your-api-key
-PORT=8000
+
+# AWS Bedrock
+AWS_REGION=us-west-2
+BEDROCK_MODEL_ID=anthropic.claude-3-sonnet-20240229-v1:0
+
+# Application
+APP_HOST=0.0.0.0
+APP_PORT=8000
+DEBUG=False
+
+# ML Models
+CONGESTION_MODEL_PATH=best_model.pt
+SOC_MODEL_PATH=best_soc_model.pt
+
+# Scheduler
+PREDICTION_INTERVAL_MINUTES=10
+ENABLE_SCHEDULER=True
 ```
+
+See [.env.example](.env.example) for all available options.
 
 ## 📚 Documentation
 
-| File | Purpose |
-|------|---------|
-| `WEBSOCKET_CHATBOT.md` | User guide for chatbot |
-| `WEBSOCKET_IMPLEMENTATION.md` | Technical details |
-| `BACKEND_API.md` | REST API reference |
-| `COMPLETE_API_COMMANDS.ps1` | PowerShell examples |
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** - System architecture and design decisions
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** - Developer guide and code standards
+- **[docs/api/rest-api.md](docs/api/rest-api.md)** - REST API reference
+- **[docs/api/websocket.md](docs/api/websocket.md)** - WebSocket documentation
+- **[docs/deployment/quickstart.md](docs/deployment/quickstart.md)** - 5-minute setup guide
+- **[docs/deployment/production.md](docs/deployment/production.md)** - Production deployment
+
+## 🌐 API Endpoints
+
+### REST API
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/health` | Health check |
+| POST | `/api/v1/station-data` | Ingest station data |
+| POST | `/api/v1/soc-data` | Ingest battery data |
+| GET | `/api/v1/predictions` | Get predictions |
+| GET | `/api/v1/uptime` | Get uptime status |
+| GET | `/api/v1/alerts` | Get alerts |
+| POST | `/api/v1/predictions/trigger` | Trigger predictions |
+| GET | `/api/v1/explanation/congestion` | Get Claude explanation |
+| GET | `/api/v1/recommendation/reroute` | Get reroute recommendation |
+
+### WebSocket
+
+- **Endpoint:** `ws://localhost:8000/ws/chat`
+- **Purpose:** Real-time chatbot communication
+- **Features:** Context-aware responses, command support, alert broadcasting
 
 ## 🧪 Testing
 
-### Test 1: Server Health
-```powershell
-Invoke-WebRequest -Uri "http://localhost:8000/health"
-```
-
-### Test 2: WebSocket Connection
 ```bash
-python chatbot_client.py
-# Ask: "What's the status?"
+# Run all tests
+pytest
+
+# Run with coverage
+pytest --cov=src tests/
+
+# Run specific test file
+pytest tests/unit/test_agents.py
+
+# Run integration tests
+pytest tests/integration/
 ```
 
-### Test 3: Web UI
-```
-Open: http://localhost:8000/chatbot_ui.html
-Click: 📊 Predictions
-```
+## 🐳 Docker Deployment
 
-### Test 4: All REST Endpoints
-```powershell
-# Run complete test suite
-. .\COMPLETE_API_COMMANDS.ps1
-```
-
-## 🚀 Deployment
-
-### Local Development
 ```bash
-python run_backend.py
-# Runs on http://0.0.0.0:8000
+# Build image
+docker build -t ops-copilot:latest -f docker/Dockerfile .
+
+# Run container
+docker run -p 8000:8000 --env-file .env ops-copilot:latest
+
+# Or use docker-compose
+docker-compose -f docker/docker-compose.yml up
 ```
 
-### Production
-```bash
-# Use Gunicorn for multiple workers
-gunicorn backend_server:app --workers 4 --worker-class uvicorn.workers.UvicornWorker
+## 🤝 Contributing
 
-# Or with uvicorn directly
-uvicorn backend_server:app --host 0.0.0.0 --port 8000
-```
+We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for:
+- Development setup
+- Code style guide
+- Git workflow
+- Pull request process
 
-### Docker
-```dockerfile
-FROM python:3.11-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-COPY . .
-CMD ["python", "run_backend.py"]
-```
+## 📊 Performance
 
-## 📱 Frontend Integration
+| Metric | Value |
+|--------|-------|
+| Predictions per cycle | 11,264 (596 stations + 10,668 devices) |
+| Cycle time | ~3 seconds |
+| WebSocket latency | <100ms |
+| Alert broadcast | <50ms |
+| Scheduler interval | 10 minutes |
 
-### JavaScript Client
-```javascript
-const ws = new WebSocket('ws://localhost:8000/ws/chat');
+## 🔐 Security
 
-ws.onopen = () => {
-  ws.send(JSON.stringify({
-    type: 'message',
-    message: 'What is the current status?'
-  }));
-};
+- ✅ Environment-based configuration
+- ✅ AWS IAM credentials support
+- ✅ Input validation with Pydantic
+- ✅ CORS middleware
+- ✅ Audit logging
 
-ws.onmessage = (event) => {
-  const msg = JSON.parse(event.data);
-  updateUI(msg);
-};
-```
+## 📝 License
 
-### REST Endpoints
-```javascript
-// Get predictions
-const predictions = await fetch('/api/v1/predictions').then(r => r.json());
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-// Ingest station data
-await fetch('/api/v1/station-data', {
-  method: 'POST',
-  headers: {'Content-Type': 'application/json'},
-  body: JSON.stringify({
-    timestamp: '2026-02-01T10:30:00Z',
-    stationID: 'P0249',
-    avg_soc: 65.5,
-    location: 'Downtown',
-    swap_rate: 8.5,
-    vehicle_count: 12,
-    available_inventory: 8,
-    congestion: 'mid'
-  })
-});
-```
+## 🙏 Acknowledgments
 
-## 🔍 Monitoring
-
-### Server Logs
-```
-✅ Supabase connection successful
-✅ Model loaded with 596 stations, 554 locations
-✅ SOC model loaded with 10668 devices
-✅ Bedrock client initialized
-✅ Scheduler started - predictions every 10 minutes
-✅ WebSocket connection established
-```
-
-### Active Connections
-The server tracks all WebSocket connections and broadcasts alerts to all clients in real-time.
-
-### Metrics
-- Predictions per 10 minutes: 596 + 10,668 = 11,264 total
-- Alerts generated: ~1-5 per cycle (depends on data)
-- Database queries per cycle: ~20
-
-## ⚠️ Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| Connection refused | Ensure `python run_backend.py` is running |
-| Slow responses | First request uses Claude warmup (~2-3s) |
-| No alerts | Check scheduler is running in logs |
-| Browser error | Verify WebSocket protocol (`ws://`, not `http://`) |
-| Model error | Ensure model files exist: `best_model.pt`, `best_soc_model.pt` |
-
-## 📝 Example Workflows
-
-### Workflow 1: Monitor Station
-```
-1. Open chatbot_ui.html
-2. Ask: "Check station P0249"
-3. System includes latest predictions
-4. Click 🚨 Alerts to see critical issues
-5. Receive real-time alerts automatically
-```
-
-### Workflow 2: API Integration
-```
-1. POST /api/v1/station-data (new reading)
-2. POST /api/v1/soc-data (battery update)
-3. GET /api/v1/predictions (get forecasts)
-4. GET /api/v1/alerts (check alerts)
-5. GET /api/v1/explanation/congestion (Claude explanation)
-```
-
-### Workflow 3: Automation
-```bash
-#!/bin/bash
-# Check status every 5 minutes
-while true; do
-  python chatbot_client.py << EOF
-/predictions
-exit
-EOF
-  sleep 300
-done
-```
-
-## 🎓 Learning Path
-
-1. **Start**: Read this README
-2. **Run**: `python run_backend.py`
-3. **Try**: Open `chatbot_ui.html`
-4. **Learn**: Read `WEBSOCKET_CHATBOT.md`
-5. **Integrate**: Use REST API examples
-6. **Deploy**: Follow deployment section
+- **FastAPI** - Modern web framework
+- **PyTorch** - ML model training
+- **AWS Bedrock** - Claude AI integration
+- **Supabase** - Database and real-time features
 
 ## 📞 Support
 
-- Server Running? Check logs from `python run_backend.py`
-- WebSocket Issues? Test with `python chatbot_client.py`
-- REST API Issues? Review `COMPLETE_API_COMMANDS.ps1`
-- Claude Issues? Check AWS Bedrock credentials in `.env`
-
-## ✅ Checklist
-
-- ✅ Backend server fully functional
-- ✅ WebSocket chatbot implemented
-- ✅ REST API with 14 endpoints
-- ✅ Scheduled predictions (10-minute interval)
-- ✅ Real-time alert broadcasting
-- ✅ Claude AI integration
-- ✅ Multiple client interfaces (Web, CLI, REST)
-- ✅ Comprehensive documentation
-- ✅ PowerShell test commands
-- ✅ Production-ready deployment
-
-## 🎯 Next Steps
-
-1. Start the backend: `python run_backend.py`
-2. Test the chatbot: Open `chatbot_ui.html`
-3. Integrate with your frontend using REST API
-4. Monitor real-time alerts via WebSocket
-5. Deploy to production
+- **Documentation:** See [docs/](docs/) directory
+- **Issues:** Open an issue on GitHub
+- **Email:** support@example.com
 
 ---
 
-**Backend Status**: ✅ Production Ready
-**Last Updated**: February 1, 2026
-**Version**: 1.0.0
+**Status:** ✅ Production Ready  
+**Version:** 2.0.0  
+**Last Updated:** February 3, 2026

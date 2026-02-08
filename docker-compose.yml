@@ -1,0 +1,41 @@
+
+version: '3.8'
+
+services:
+  orchestrator:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    environment:
+      - PREDICTION_SERVICE_URL=http://prediction_service:8001
+      - ALERT_SERVICE_URL=http://alert_service:8002
+      - AWS_PROFILE=${AWS_PROFILE} # Pass AWS creds if needed, or use .env
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION:-us-west-2}
+    command: python microservices/orchestrator_service/main.py
+    depends_on:
+      - prediction_service
+      - alert_service
+
+  prediction_service:
+    build: .
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/app
+    command: python microservices/prediction_service/main.py
+
+  alert_service:
+    build: .
+    ports:
+      - "8002:8002"
+    volumes:
+      - .:/app
+    command: python microservices/alert_service/main.py
+
+# Optional: Add frontend if user wants to run EVERYTHING
+# But typically frontend runs separately in dev. 
+# Leaving commented out for now unless explicitly requested to build frontend too.
